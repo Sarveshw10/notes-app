@@ -298,5 +298,5 @@ Issued by: IBM / Coursera
 
 ## 👤 Author
 
-**Your Name**  
-[LinkedIn](https://linkedin.com/in/yourprofile) · [GitHub](https://github.com/yourusername)
+**Sarvesh Walse**  
+[LinkedIn](https://www.linkedin.com/in/sarveshwalse1073/) · [GitHub](https://github.com/Sarveshw10)
