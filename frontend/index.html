@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NoteStack</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0e0e11;
+      --surface: #16161a;
+      --surface2: #1e1e24;
+      --border: #2a2a35;
+      --accent: #7c5cfc;
+      --accent-light: #a688fa;
+      --accent-glow: rgba(124,92,252,0.18);
+      --text: #e8e8f0;
+      --muted: #7a7a90;
+      --danger: #fc5c7c;
+      --success: #56e0a0;
+      --tag-bg: rgba(124,92,252,0.12);
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 300;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Background mesh ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 60% 50% at 10% 0%, rgba(124,92,252,0.08) 0%, transparent 60%),
+        radial-gradient(ellipse 40% 40% at 90% 100%, rgba(86,224,160,0.05) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Header ── */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(14,14,17,0.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 32px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logo {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1.35rem;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, var(--accent-light), var(--success));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .header-meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 6px var(--success);
+      animation: pulse 2.4s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.8); }
+    }
+
+    /* ── Layout ── */
+    .layout {
+      position: relative;
+      z-index: 1;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    /* ── Panel ── */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 20px 24px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .panel-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .count-badge {
+      background: var(--tag-bg);
+      color: var(--accent-light);
+      font-size: 0.72rem;
+      font-weight: 500;
+      padding: 2px 10px;
+      border-radius: 99px;
+      border: 1px solid rgba(124,92,252,0.25);
+    }
+
+    /* ── Form ── */
+    .form-panel { padding: 24px; }
+
+    label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 7px;
+    }
+
+    input, textarea {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 300;
+      padding: 11px 14px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      outline: none;
+      resize: none;
+    }
+
+    input::placeholder, textarea::placeholder { color: var(--muted); opacity: 0.6; }
+
+    input:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    textarea { min-height: 110px; line-height: 1.6; }
+
+    .field { margin-bottom: 18px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 500;
+      padding: 11px 20px;
+      border-radius: var(--radius-sm);
+      border: none;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      width: 100%;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-light);
+      box-shadow: 0 4px 20px rgba(124,92,252,0.35);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:active { transform: translateY(0); }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    /* ── Notes list ── */
+    .notes-list {
+      max-height: calc(100vh - 200px);
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+
+    .note-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      position: relative;
+      overflow: hidden;
+      animation: slideIn 0.28s ease;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .note-card::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 3px;
+      background: var(--accent);
+      opacity: 0;
+      transition: opacity 0.18s;
+    }
+
+    .note-card:hover {
+      border-color: rgba(124,92,252,0.4);
+      background: rgba(30,30,36,0.9);
+      transform: translateX(3px);
+    }
+
+    .note-card:hover::before { opacity: 1; }
+
+    .note-card.active {
+      border-color: var(--accent);
+      background: var(--accent-glow);
+    }
+
+    .note-card.active::before { opacity: 1; }
+
+    .note-card-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 600;
+      font-size: 0.9rem;
+      margin-bottom: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .note-card-preview {
+      font-size: 0.78rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 10px;
+    }
+
+    .note-card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .note-date {
+      font-size: 0.68rem;
+      color: var(--muted);
+      opacity: 0.7;
+    }
+
+    .btn-delete {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 3px 6px;
+      border-radius: 4px;
+      font-size: 0.78rem;
+      transition: all 0.15s;
+      opacity: 0;
+    }
+
+    .note-card:hover .btn-delete { opacity: 1; }
+
+    .btn-delete:hover {
+      background: rgba(252,92,124,0.12);
+      color: var(--danger);
+    }
+
+    /* ── Detail panel ── */
+    .detail-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      min-height: 420px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .detail-inner {
+      padding: 32px;
+      flex: 1;
+    }
+
+    .detail-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      min-height: 360px;
+      color: var(--muted);
+      gap: 12px;
+    }
+
+    .detail-empty .icon {
+      font-size: 2.5rem;
+      opacity: 0.3;
+    }
+
+    .detail-empty p {
+      font-size: 0.85rem;
+      opacity: 0.6;
+    }
+
+    .detail-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 1.7rem;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+      line-height: 1.2;
+    }
+
+    .detail-meta {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 22px;
+      display: flex;
+      gap: 16px;
+    }
+
+    .detail-content {
+      font-size: 0.95rem;
+      line-height: 1.75;
+      color: rgba(232,232,240,0.85);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .tags-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 24px;
+    }
+
+    .tag {
+      background: var(--tag-bg);
+      color: var(--accent-light);
+      font-size: 0.72rem;
+      font-weight: 500;
+      padding: 3px 11px;
+      border-radius: 99px;
+      border: 1px solid rgba(124,92,252,0.2);
+    }
+
+    /* ── Empty state ── */
+    .empty-notes {
+      padding: 40px 24px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      z-index: 999;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 20px;
+      font-size: 0.84rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+      transform: translateY(80px);
+      opacity: 0;
+      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.success { border-color: var(--success); }
+    .toast.error   { border-color: var(--danger); }
+
+    /* ── Loading skeleton ── */
+    .skeleton {
+      background: linear-gradient(90deg, var(--surface2) 25%, var(--border) 50%, var(--surface2) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite;
+      border-radius: 4px;
+      height: 12px;
+    }
+
+    @keyframes shimmer {
+      0%   { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* ── Spinner ── */
+    .spinner {
+      width: 14px; height: 14px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 720px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <span class="logo">NoteStack</span>
+  <div class="header-meta">
+    <div class="dot"></div>
+    <span id="api-status">Connecting…</span>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- Left: Create + List -->
+  <div style="display:flex;flex-direction:column;gap:20px;">
+
+    <!-- Create Form -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">New Note</span>
+      </div>
+      <div class="form-panel">
+        <div class="field">
+          <label>Title</label>
+          <input id="inp-title" type="text" placeholder="Give your note a title…" maxlength="100" />
+        </div>
+        <div class="field">
+          <label>Content</label>
+          <textarea id="inp-content" placeholder="Write something…"></textarea>
+        </div>
+        <div class="field">
+          <label>Tags <span style="opacity:.5;font-size:.7rem;">(comma-separated)</span></label>
+          <input id="inp-tags" type="text" placeholder="work, ideas, todo" />
+        </div>
+        <button class="btn btn-primary" id="btn-create">
+          <span id="btn-label">+ Add Note</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Notes List -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">All Notes</span>
+        <span class="count-badge" id="note-count">0</span>
+      </div>
+      <div class="notes-list" id="notes-list">
+        <div class="empty-notes">Loading your notes…</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Detail View -->
+  <div class="detail-panel panel">
+    <div class="detail-inner" id="detail-view">
+      <div class="detail-empty">
+        <div class="icon">📝</div>
+        <p>Select a note to read it</p>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+  const API = '/notes';
+
+  let notes = [];
+  let activeId = null;
+
+  // ── Utilities ────────────────────────────────────────────────────────────
+
+  function formatDate(iso) {
+    return new Date(iso).toLocaleDateString('en-IN', {
+      day: '2-digit', month: 'short', year: 'numeric',
+      hour: '2-digit', minute: '2-digit'
+    });
+  }
+
+  function showToast(msg, type = 'success') {
+    const t = document.getElementById('toast');
+    t.textContent = (type === 'success' ? '✓ ' : '✕ ') + msg;
+    t.className = `toast show ${type}`;
+    setTimeout(() => { t.className = 'toast'; }, 3000);
+  }
+
+  // ── API calls ─────────────────────────────────────────────────────────────
+
+  async function fetchNotes() {
+    try {
+      const res = await fetch(API);
+      if (!res.ok) throw new Error();
+      notes = await res.json();
+      document.getElementById('api-status').textContent = 'API connected';
+      renderList();
+    } catch {
+      document.getElementById('api-status').textContent = 'API unreachable';
+      document.getElementById('notes-list').innerHTML =
+        '<div class="empty-notes" style="color:var(--danger)">Cannot reach backend.<br/>Is the server running?</div>';
+    }
+  }
+
+  async function createNote() {
+    const title   = document.getElementById('inp-title').value.trim();
+    const content = document.getElementById('inp-content').value.trim();
+    const tagsRaw = document.getElementById('inp-tags').value.trim();
+    const tags    = tagsRaw ? tagsRaw.split(',').map(t => t.trim()).filter(Boolean) : [];
+
+    if (!title || !content) { showToast('Title and content are required', 'error'); return; }
+
+    const btn   = document.getElementById('btn-create');
+    const label = document.getElementById('btn-label');
+    btn.disabled = true;
+    label.innerHTML = '<div class="spinner"></div>';
+
+    try {
+      const res = await fetch(API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, content, tags })
+      });
+      if (!res.ok) throw new Error((await res.json()).error);
+      const note = await res.json();
+      notes.unshift(note);
+      renderList();
+      showDetail(note);
+      document.getElementById('inp-title').value   = '';
+      document.getElementById('inp-content').value = '';
+      document.getElementById('inp-tags').value    = '';
+      showToast('Note created!');
+    } catch (e) {
+      showToast(e.message || 'Failed to create note', 'error');
+    } finally {
+      btn.disabled = false;
+      label.textContent = '+ Add Note';
+    }
+  }
+
+  async function deleteNote(id, e) {
+    e.stopPropagation();
+    if (!confirm('Delete this note?')) return;
+    try {
+      const res = await fetch(`${API}/${id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error();
+      notes = notes.filter(n => n._id !== id);
+      if (activeId === id) {
+        activeId = null;
+        document.getElementById('detail-view').innerHTML =
+          '<div class="detail-empty"><div class="icon">📝</div><p>Select a note to read it</p></div>';
+      }
+      renderList();
+      showToast('Note deleted');
+    } catch {
+      showToast('Failed to delete note', 'error');
+    }
+  }
+
+  // ── Render ────────────────────────────────────────────────────────────────
+
+  function renderList() {
+    const el = document.getElementById('notes-list');
+    document.getElementById('note-count').textContent = notes.length;
+
+    if (!notes.length) {
+      el.innerHTML = '<div class="empty-notes">No notes yet.<br/>Create your first one!</div>';
+      return;
+    }
+
+    el.innerHTML = notes.map(n => `
+      <div class="note-card ${n._id === activeId ? 'active' : ''}"
+           onclick="showDetail(notes.find(x=>x._id==='${n._id}'))">
+        <div class="note-card-title">${escHtml(n.title)}</div>
+        <div class="note-card-preview">${escHtml(n.content)}</div>
+        <div class="note-card-footer">
+          <span class="note-date">${formatDate(n.createdAt)}</span>
+          <button class="btn-delete" onclick="deleteNote('${n._id}', event)">✕</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function showDetail(note) {
+    if (!note) return;
+    activeId = note._id;
+    renderList();
+
+    const tagsHtml = note.tags && note.tags.length
+      ? `<div class="tags-row">${note.tags.map(t => `<span class="tag">#${escHtml(t)}</span>`).join('')}</div>`
+      : '';
+
+    document.getElementById('detail-view').innerHTML = `
+      <div class="detail-title">${escHtml(note.title)}</div>
+      <div class="detail-meta">
+        <span>Created ${formatDate(note.createdAt)}</span>
+        ${note.updatedAt !== note.createdAt ? `<span>Updated ${formatDate(note.updatedAt)}</span>` : ''}
+      </div>
+      <div class="detail-content">${escHtml(note.content)}</div>
+      ${tagsHtml}
+    `;
+  }
+
+  function escHtml(str) {
+    return String(str)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // ── Init ──────────────────────────────────────────────────────────────────
+  document.getElementById('btn-create').addEventListener('click', createNote);
+  document.getElementById('inp-title').addEventListener('keydown', e => {
+    if (e.key === 'Enter') document.getElementById('inp-content').focus();
+  });
+
+  fetchNotes();
+</script>
+</body>
+</html>
